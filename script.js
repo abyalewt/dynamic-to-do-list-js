@@ -1,67 +1,110 @@
-// Step 1: Setup Event Listener for Page Load: Listen for 'DOMContentLoaded'.
 document.addEventListener("DOMContentLoaded", () => {
-  // Step 2: Select DOM Elements: Store references to the necessary elements.
+  // --- Select DOM Elements ---
   const addButton = document.getElementById("add-task-btn");
   const taskInput = document.getElementById("task-input");
   const taskList = document.getElementById("task-list");
 
-  // Step 3: Create the addTask Function: Defines the logic for creating a new task item.
-  function addTask() {
-    // Retrieve and trim the value from the task input field.
-    const taskText = taskInput.value.trim();
-
-    // Check if taskText is not empty.
-    if (taskText === "") {
-      alert("Please enter a task to add.");
-      return; // Stop the function if the input is empty
-    }
-
-    // --- Task Creation and Removal (Step 4) ---
-
-    // Create a new li element.
-    const listItem = document.createElement("li");
-    // Set its textContent to taskText.
-    listItem.textContent = taskText;
-
-    // Create a new button element for removing the task.
-    const removeButton = document.createElement("button");
-    // Set its textContent to "Remove".
-    removeButton.textContent = "Remove";
-    // Give it a class name of 'remove-btn'.
-    removeButton.className = "remove-btn";
-
-    // Assign an onclick event to the remove button.
-    removeButton.onclick = function () {
-      // Removes the li element (the task) from taskList (its parent node).
-      taskList.removeChild(listItem);
-    };
-
-    // Append the remove button to the li element.
-    listItem.appendChild(removeButton);
-
-    // Append the li to taskList.
-    taskList.appendChild(listItem);
-
-    // Clear the task input field.
-    taskInput.value = "";
+  // --- Helper Function: Update Local Storage ---
+  /**
+   * Saves the current list of tasks to Local Storage.
+   * @param {string[]} tasksArray - The array of task strings to save.
+   */
+  function saveTasksToLocalStorage(tasksArray) {
+    localStorage.setItem("tasks", JSON.stringify(tasksArray));
   }
 
-  // --- Attach Event Listeners (Step 5) ---
-
-  // Add an event listener to addButton that calls addTask when clicked.
-  addButton.addEventListener("click", addTask);
-
-  // Add an event listener to taskInput for the 'keypress' event.
-  taskInput.addEventListener("keypress", (event) => {
-    // Check if event.key is equal to 'Enter' before calling addTask.
-    if (event.key === "Enter") {
-      addTask();
+  // --- Function to Add Task (Modified for Persistence) ---
+  /**
+   * Adds a task to the DOM and optionally saves it to Local Storage.
+   * @param {string} taskText - The text of the new task.
+   * @param {boolean} save - If true, saves the task to Local Storage (default: true).
+   */
+  function addTask(taskText, save = true) {
+    // Use the taskText provided, which is trimmed at the input stage if 'save' is true.
+    if (taskText === "") {
+      alert("Please enter a task to add.");
+      return;
     }
+
+    // --- Task Creation and Removal Logic ---
+    const listItem = document.createElement("li");
+    listItem.textContent = taskText;
+
+    const removeButton = document.createElement("button");
+    removeButton.textContent = "Remove";
+    removeButton.className = "remove-btn";
+
+    // Assign removal logic to the button
+    removeButton.onclick = function () {
+      // Remove the task from the DOM
+      taskList.removeChild(listItem);
+
+      // --- Implement Task Removal with Local Storage Update ---
+      // 1. Retrieve the current tasks array from Local Storage
+      const storedTasks = JSON.parse(localStorage.getItem("tasks") || "[]");
+
+      // 2. Find the index of the task to remove
+      // Note: We use the taskText from the DOM element (or closure) for accurate removal.
+      const index = storedTasks.indexOf(taskText);
+
+      // 3. If the task is found, remove it from the array
+      if (index > -1) {
+        storedTasks.splice(index, 1);
+      }
+
+      // 4. Update Local Storage
+      saveTasksToLocalStorage(storedTasks);
+    };
+
+    // Append elements to the list item
+    listItem.appendChild(removeButton);
+    taskList.appendChild(listItem);
+
+    // --- Update Task Addition Functionality (Saving) ---
+    if (save) {
+      // 1. Retrieve the current tasks array
+      const storedTasks = JSON.parse(localStorage.getItem("tasks") || "[]");
+
+      // 2. Add the new task text
+      storedTasks.push(taskText);
+
+      // 3. Save the updated array back to Local Storage
+      saveTasksToLocalStorage(storedTasks);
+
+      // Clear the input field only when manually adding a new task
+      taskInput.value = "";
+    }
+  }
+
+  // --- Function to Load Tasks from Local Storage ---
+  function loadTasks() {
+    // Retrieve and parse the stored tasks, defaulting to an empty array if none exist
+    const storedTasks = JSON.parse(localStorage.getItem("tasks") || "[]");
+
+    // Loop through the array and add each task to the DOM
+    storedTasks.forEach((taskText) => {
+      // Call addTask, passing 'false' for the 'save' parameter
+      // to avoid saving the task back to Local Storage and creating duplicates
+      addTask(taskText, false);
+    });
+  }
+
+  // --- Attach Event Listeners and Invoke Load Function ---
+
+  // Load tasks immediately when the DOM is ready
+  loadTasks();
+
+  // Event listener for adding tasks via button click
+  addButton.addEventListener("click", () => {
+    // Pass the trimmed input value to addTask
+    addTask(taskInput.value.trim());
   });
 
-  // Note: The instruction to "Invoke the addTask function on DOMContentLoaded"
-  // is usually unnecessary for an empty list initialization and conflicts with
-  // standard practice, as it would immediately call addTask with an empty string
-  // and trigger an alert. The core functionality is achieved by the event listeners.
-  // We will omit the direct call to prevent the immediate alert on page load.
+  // Event listener for adding tasks via 'Enter' key press
+  taskInput.addEventListener("keypress", (event) => {
+    if (event.key === "Enter") {
+      // Pass the trimmed input value to addTask
+      addTask(taskInput.value.trim());
+    }
+  });
 });
